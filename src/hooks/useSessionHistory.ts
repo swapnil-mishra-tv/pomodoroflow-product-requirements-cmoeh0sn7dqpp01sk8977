@@ -1,18 +1,26 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Session, SessionHistoryState, SessionHistoryActions } from '../types';
 import { getList, setItem } from '../services/localStorage';
+import { calculateSessionSummary, type SessionSummary } from '../utils/dateFormat';
 
 const SESSIONS_STORAGE_KEY = 'pomodoro-sessions';
 
 interface UseSessionHistoryReturn {
   state: SessionHistoryState;
   actions: SessionHistoryActions;
+  summary: SessionSummary;
 }
 
 export function useSessionHistory(): UseSessionHistoryReturn {
   const [state, setState] = useState<SessionHistoryState>({
     sessions: [],
     isLoading: false,
+  });
+
+  const [summary, setSummary] = useState<SessionSummary>({
+    totalSessions: 0,
+    todayFocusCount: 0,
+    todayFocusMinutes: 0,
   });
 
   const loadSessions = useCallback((): Session[] => {
@@ -28,6 +36,7 @@ export function useSessionHistory(): UseSessionHistoryReturn {
       }));
       
       setState(prev => ({ ...prev, sessions, isLoading: false }));
+      setSummary(calculateSessionSummary(sessions));
       return sessions;
     } catch (error) {
       console.error('Failed to load sessions:', error);
@@ -60,14 +69,18 @@ export function useSessionHistory(): UseSessionHistoryReturn {
       
       setItem(SESSIONS_STORAGE_KEY, updatedSessions);
       
+      const sessionsWithDates = updatedSessions.map((session) => ({
+        ...session,
+        startTime: new Date(session.startTime),
+        endTime: new Date(session.endTime),
+      }));
+      
       setState(prev => ({
         ...prev,
-        sessions: updatedSessions.map((session) => ({
-          ...session,
-          startTime: new Date(session.startTime),
-          endTime: new Date(session.endTime),
-        })),
+        sessions: sessionsWithDates,
       }));
+      
+      setSummary(calculateSessionSummary(sessionsWithDates));
     } catch (error) {
       console.error('Failed to log session:', error);
     }
@@ -81,10 +94,20 @@ export function useSessionHistory(): UseSessionHistoryReturn {
     try {
       setItem(SESSIONS_STORAGE_KEY, []);
       setState(prev => ({ ...prev, sessions: [] }));
+      setSummary({
+        totalSessions: 0,
+        todayFocusCount: 0,
+        todayFocusMinutes: 0,
+      });
     } catch (error) {
       console.error('Failed to clear session history:', error);
     }
   }, []);
+
+  // Load sessions on mount
+  useEffect(() => {
+    loadSessions();
+  }, [loadSessions]);
 
   const actions: SessionHistoryActions = {
     logSession,
@@ -95,5 +118,6 @@ export function useSessionHistory(): UseSessionHistoryReturn {
   return {
     state,
     actions,
+    summary,
   };
 }
