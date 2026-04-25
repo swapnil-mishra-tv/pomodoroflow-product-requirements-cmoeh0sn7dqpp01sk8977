@@ -3,6 +3,8 @@ import { TimerState, TimerControls, SessionType } from '../types';
 import { showTimerCompleteNotification, requestNotificationPermission } from '../utils/notifications';
 
 const WORK_DURATION = 25 * 60; // 25 minutes in seconds
+const SHORT_BREAK_DURATION = 5 * 60; // 5 minutes in seconds
+const AUTO_START_DELAY = 3000; // 3 seconds delay for auto-start
 
 interface UseTimerReturn {
   timerState: TimerState;
@@ -16,9 +18,11 @@ export function useTimer(): UseTimerReturn {
     isPaused: false,
     sessionType: 'work',
     totalDuration: WORK_DURATION,
+    isAutoStarting: false,
   });
 
   const intervalRef = useRef<number | null>(null);
+  const autoStartTimeoutRef = useRef<number | null>(null);
   const hasRequestedPermission = useRef(false);
 
   // Request notification permission on first interaction
@@ -27,6 +31,41 @@ export function useTimer(): UseTimerReturn {
       hasRequestedPermission.current = true;
       await requestNotificationPermission();
     }
+  }, []);
+
+  // Auto-start break timer after work session completes
+  const startAutoBreakTimer = useCallback((): void => {
+    setTimerState(prev => ({
+      ...prev,
+      sessionType: 'shortBreak',
+      timeRemaining: SHORT_BREAK_DURATION,
+      totalDuration: SHORT_BREAK_DURATION,
+      isAutoStarting: true,
+      isRunning: false,
+      isPaused: false,
+    }));
+
+    // Auto-start the break timer after a delay
+    autoStartTimeoutRef.current = window.setTimeout(() => {
+      setTimerState(prev => ({
+        ...prev,
+        isRunning: true,
+        isAutoStarting: false,
+      }));
+    }, AUTO_START_DELAY);
+  }, []);
+
+  // Return to work session after break completes
+  const returnToWorkSession = useCallback((): void => {
+    setTimerState(prev => ({
+      ...prev,
+      sessionType: 'work',
+      timeRemaining: WORK_DURATION,
+      totalDuration: WORK_DURATION,
+      isRunning: false,
+      isPaused: false,
+      isAutoStarting: false,
+    }));
   }, []);
 
   // Timer countdown logic
@@ -39,12 +78,24 @@ export function useTimer(): UseTimerReturn {
           if (newTimeRemaining <= 0) {
             // Timer completed
             showTimerCompleteNotification(prev.sessionType);
-            return {
-              ...prev,
-              timeRemaining: 0,
-              isRunning: false,
-              isPaused: false,
-            };
+            
+            if (prev.sessionType === 'work') {
+              // Work session completed - start break timer
+              return {
+                ...prev,
+                timeRemaining: 0,
+                isRunning: false,
+                isPaused: false,
+              };
+            } else {
+              // Break session completed - return to ready state for work
+              return {
+                ...prev,
+                timeRemaining: 0,
+                isRunning: false,
+                isPaused: false,
+              };
+            }
           }
           
           return {
@@ -68,21 +119,58 @@ export function useTimer(): UseTimerReturn {
     };
   }, [timerState.isRunning, timerState.isPaused, timerState.timeRemaining]);
 
+  // Handle session transitions when timer reaches 0
+  useEffect(() => {
+    if (timerState.timeRemaining === 0 && !timerState.isRunning && !timerState.isPaused) {
+      if (timerState.sessionType === 'work') {
+        // Work session completed - automatically start break
+        startAutoBreakTimer();
+      } else if (timerState.sessionType === 'shortBreak') {
+        // Break completed - return to work session ready state
+        returnToWorkSession();
+      }
+    }
+  }, [timerState.timeRemaining, timerState.isRunning, timerState.isPaused, timerState.sessionType, startAutoBreakTimer, returnToWorkSession]);
+
+  // Cleanup auto-start timeout on unmount or state changes
+  useEffect(() => {
+    return () => {
+      if (autoStartTimeoutRef.current) {
+        clearTimeout(autoStartTimeoutRef.current);
+        autoStartTimeoutRef.current = null;
+      }
+    };
+  }, []);
+
   const start = useCallback(async (): Promise<void> => {
     await requestPermissionOnce();
+    
+    // Cancel auto-start if user manually starts
+    if (autoStartTimeoutRef.current) {
+      clearTimeout(autoStartTimeoutRef.current);
+      autoStartTimeoutRef.current = null;
+    }
     
     setTimerState(prev => ({
       ...prev,
       isRunning: true,
       isPaused: false,
+      isAutoStarting: false,
     }));
   }, [requestPermissionOnce]);
 
   const pause = useCallback((): void => {
+    // Cancel auto-start if user pauses during auto-start period
+    if (autoStartTimeoutRef.current) {
+      clearTimeout(autoStartTimeoutRef.current);
+      autoStartTimeoutRef.current = null;
+    }
+    
     setTimerState(prev => ({
       ...prev,
       isRunning: false,
       isPaused: true,
+      isAutoStarting: false,
     }));
   }, []);
 
@@ -91,15 +179,42 @@ export function useTimer(): UseTimerReturn {
       ...prev,
       isRunning: true,
       isPaused: false,
+      isAutoStarting: false,
     }));
   }, []);
 
   const reset = useCallback((): void => {
+    // Cancel auto-start if user resets
+    if (autoStartTimeoutRef.current) {
+      clearTimeout(autoStartTimeoutRef.current);
+      autoStartTimeoutRef.current = null;
+    }
+    
     setTimerState(prev => ({
       ...prev,
       timeRemaining: prev.totalDuration,
       isRunning: false,
       isPaused: false,
+      isAutoStarting: false,
+    }));
+  }, []);
+
+  const skipBreak = useCallback((): void => {
+    // Cancel auto-start if user skips break
+    if (autoStartTimeoutRef.current) {
+      clearTimeout(autoStartTimeoutRef.current);
+      autoStartTimeoutRef.current = null;
+    }
+    
+    // Immediately return to work session
+    setTimerState(prev => ({
+      ...prev,
+      sessionType: 'work',
+      timeRemaining: WORK_DURATION,
+      totalDuration: WORK_DURATION,
+      isRunning: false,
+      isPaused: false,
+      isAutoStarting: false,
     }));
   }, []);
 
@@ -108,6 +223,7 @@ export function useTimer(): UseTimerReturn {
     pause,
     resume,
     reset,
+    skipBreak,
   };
 
   return {

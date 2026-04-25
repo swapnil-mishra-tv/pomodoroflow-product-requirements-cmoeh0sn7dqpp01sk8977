@@ -11,6 +11,46 @@ export function Timer(): JSX.Element {
     setCurrentTask(e.target.value);
   };
 
+  const getSessionTitle = (): string => {
+    switch (timerState.sessionType) {
+      case 'shortBreak':
+      case 'longBreak':
+        return 'Break Time';
+      default:
+        return 'Focus Session';
+    }
+  };
+
+  const getSessionMessage = (): string => {
+    const { isRunning, isPaused, timeRemaining, sessionType, isAutoStarting } = timerState;
+    
+    if (isAutoStarting) {
+      return 'Break timer starting automatically...';
+    }
+    
+    if (sessionType === 'shortBreak' || sessionType === 'longBreak') {
+      if (isRunning && !isPaused) {
+        return 'Take a well-deserved break! Relax and recharge.';
+      } else if (isPaused) {
+        return 'Break paused. Ready to continue your rest?';
+      } else if (timeRemaining === 0) {
+        return 'Break complete! Ready to get back to work?';
+      } else {
+        return 'Time for a break! Step away and refresh your mind.';
+      }
+    } else {
+      if (isRunning && !isPaused) {
+        return 'Stay focused! You\'re doing great.';
+      } else if (isPaused) {
+        return 'Timer paused. Ready to continue?';
+      } else if (timeRemaining === 0) {
+        return 'Session complete! Great work!';
+      } else {
+        return 'Ready to start your productive session?';
+      }
+    }
+  };
+
   return (
     <div className="text-center space-y-8">
       <div className="bg-gradient-to-br from-rose-100 to-orange-100 rounded-3xl p-8 shadow-lg">
@@ -18,16 +58,9 @@ export function Timer(): JSX.Element {
           <TimerDisplay timerState={timerState} />
         </div>
         
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Focus Session</h2>
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">{getSessionTitle()}</h2>
         <p className="text-gray-600 mb-6">
-          {timerState.isRunning && !timerState.isPaused
-            ? 'Stay focused! You\'re doing great.'
-            : timerState.isPaused
-            ? 'Timer paused. Ready to continue?'
-            : timerState.timeRemaining === 0
-            ? 'Session complete! Great work!'
-            : 'Ready to start your productive session?'
-          }
+          {getSessionMessage()}
         </p>
         
         <TimerControls timerState={timerState} controls={controls} />

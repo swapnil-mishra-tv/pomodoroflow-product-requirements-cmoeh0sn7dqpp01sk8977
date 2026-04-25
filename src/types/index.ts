@@ -11,6 +11,7 @@ export interface TimerState {
   isPaused: boolean;
   sessionType: SessionType;
   totalDuration: number;
+  isAutoStarting: boolean;
 }
 
 export type SessionType = 'work' | 'shortBreak' | 'longBreak';
@@ -20,6 +21,7 @@ export interface TimerControls {
   pause: () => void;
   resume: () => void;
   reset: () => void;
+  skipBreak: () => void;
 }
 
 export interface NotificationOptions {

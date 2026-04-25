@@ -6,7 +6,7 @@ interface Props {
 }
 
 export function TimerDisplay({ timerState }: Props): JSX.Element {
-  const { timeRemaining, totalDuration, sessionType, isRunning } = timerState;
+  const { timeRemaining, totalDuration, sessionType, isRunning, isAutoStarting } = timerState;
   const progressPercentage = getProgressPercentage(timeRemaining, totalDuration);
   const circumference = 2 * Math.PI * 88; // radius of 88px
   const strokeDashoffset = circumference - (progressPercentage / 100) * circumference;
@@ -16,7 +16,7 @@ export function TimerDisplay({ timerState }: Props): JSX.Element {
       case 'work':
         return 'Work Session';
       case 'shortBreak':
-        return 'Short Break';
+        return 'Break Time';
       case 'longBreak':
         return 'Long Break';
       default:
@@ -27,7 +27,15 @@ export function TimerDisplay({ timerState }: Props): JSX.Element {
   const getProgressColor = (): string => {
     if (timeRemaining === 0) return '#ef4444'; // red-500
     if (timeRemaining <= 60) return '#f59e0b'; // amber-500
+    if (sessionType === 'shortBreak' || sessionType === 'longBreak') return '#10b981'; // emerald-500
     return '#ec4899'; // pink-500
+  };
+
+  const getBackgroundGradient = (): string => {
+    if (sessionType === 'shortBreak' || sessionType === 'longBreak') {
+      return 'from-emerald-500/20 to-green-500/20';
+    }
+    return 'from-rose-500/20 to-orange-500/20';
   };
 
   return (
@@ -79,11 +87,16 @@ export function TimerDisplay({ timerState }: Props): JSX.Element {
               Complete!
             </div>
           )}
+          {isAutoStarting && (
+            <div className="text-xs text-green-600 font-semibold mt-1 animate-pulse">
+              Auto-starting...
+            </div>
+          )}
         </div>
 
-        {/* Pulsing animation when running */}
-        {isRunning && (
-          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-rose-500/20 to-orange-500/20 animate-pulse" />
+        {/* Pulsing animation when running or auto-starting */}
+        {(isRunning || isAutoStarting) && (
+          <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${getBackgroundGradient()} animate-pulse`} />
         )}
       </div>
     </div>
