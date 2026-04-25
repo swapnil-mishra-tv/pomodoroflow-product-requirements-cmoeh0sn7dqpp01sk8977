@@ -21,6 +21,8 @@ export function useSessionHistory(): UseSessionHistoryReturn {
     totalSessions: 0,
     todayFocusCount: 0,
     todayFocusMinutes: 0,
+    weeklyFocusCount: 0,
+    weeklyFocusMinutes: 0,
   });
 
   const loadSessions = useCallback((): Session[] => {
@@ -98,6 +100,8 @@ export function useSessionHistory(): UseSessionHistoryReturn {
         totalSessions: 0,
         todayFocusCount: 0,
         todayFocusMinutes: 0,
+        weeklyFocusCount: 0,
+        weeklyFocusMinutes: 0,
       });
     } catch (error) {
       console.error('Failed to clear session history:', error);

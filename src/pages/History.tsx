@@ -1,5 +1,6 @@
 import { useSessionHistory } from '../hooks/useSessionHistory';
 import { SessionList } from '../components/SessionList';
+import { ProductivitySummary } from '../components/ProductivitySummary';
 import { groupSessionsByDate } from '../utils/dateFormat';
 
 export function History(): JSX.Element {
@@ -19,14 +20,26 @@ export function History(): JSX.Element {
         <div className="bg-gradient-to-r from-rose-100 to-orange-100 rounded-2xl p-6 shadow-lg">
           <div className="animate-pulse">
             <div className="h-4 bg-white/50 rounded mb-4 w-32"></div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/80 rounded-xl p-4">
-                <div className="h-8 bg-gray-200 rounded mb-2"></div>
-                <div className="h-3 bg-gray-200 rounded"></div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white/80 rounded-xl p-3">
+                  <div className="h-6 bg-gray-200 rounded mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded"></div>
+                </div>
+                <div className="bg-white/80 rounded-xl p-3">
+                  <div className="h-6 bg-gray-200 rounded mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded"></div>
+                </div>
               </div>
-              <div className="bg-white/80 rounded-xl p-4">
-                <div className="h-8 bg-gray-200 rounded mb-2"></div>
-                <div className="h-3 bg-gray-200 rounded"></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white/80 rounded-xl p-3">
+                  <div className="h-6 bg-gray-200 rounded mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded"></div>
+                </div>
+                <div className="bg-white/80 rounded-xl p-3">
+                  <div className="h-6 bg-gray-200 rounded mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -51,23 +64,7 @@ export function History(): JSX.Element {
         )}
       </div>
       
-      <div className="bg-gradient-to-r from-rose-100 to-orange-100 rounded-2xl p-6 shadow-lg">
-        <h3 className="font-semibold text-gray-800 mb-4">Today's Summary</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-white/80 rounded-xl p-4 text-center">
-            <div className="text-2xl font-bold text-rose-600">
-              {summary.todayFocusCount}
-            </div>
-            <div className="text-sm text-gray-600">Focus Sessions</div>
-          </div>
-          <div className="bg-white/80 rounded-xl p-4 text-center">
-            <div className="text-2xl font-bold text-orange-600">
-              {summary.todayFocusMinutes}
-            </div>
-            <div className="text-sm text-gray-600">Minutes Focused</div>
-          </div>
-        </div>
-      </div>
+      <ProductivitySummary sessions={sessions} />
       
       <SessionList groups={sessionGroups} />
     </div>
