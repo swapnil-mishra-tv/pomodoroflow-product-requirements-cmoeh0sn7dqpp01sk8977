@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { TimerState, TimerControls, SessionType } from '../types';
+import { TimerState, TimerControls, SessionType, UseTimerOptions } from '../types';
 import { showTimerCompleteNotification, requestNotificationPermission } from '../utils/notifications';
 import { useSessionHistory } from './useSessionHistory';
 
-const WORK_DURATION = 25 * 60; // 25 minutes in seconds
-const SHORT_BREAK_DURATION = 5 * 60; // 5 minutes in seconds
+const DEFAULT_WORK_DURATION = 25 * 60; // 25 minutes in seconds
+const DEFAULT_SHORT_BREAK_DURATION = 5 * 60; // 5 minutes in seconds
 const AUTO_START_DELAY = 3000; // 3 seconds delay for auto-start
 
 interface UseTimerReturn {
@@ -13,21 +13,26 @@ interface UseTimerReturn {
   onSessionComplete?: (taskName: string) => void;
 }
 
-interface UseTimerOptions {
-  taskName?: string;
-  onSessionComplete?: (taskName: string) => void;
-}
-
 export function useTimer(options: UseTimerOptions = {}): UseTimerReturn {
-  const { taskName = '', onSessionComplete } = options;
+  const { 
+    taskName = '', 
+    onSessionComplete,
+    workDuration = 25,
+    breakDuration = 5
+  } = options;
+  
   const { actions: sessionActions } = useSessionHistory();
   
+  // Convert minutes to seconds
+  const workDurationSeconds = workDuration * 60;
+  const breakDurationSeconds = breakDuration * 60;
+  
   const [timerState, setTimerState] = useState<TimerState>({
-    timeRemaining: WORK_DURATION,
+    timeRemaining: workDurationSeconds,
     isRunning: false,
     isPaused: false,
     sessionType: 'work',
-    totalDuration: WORK_DURATION,
+    totalDuration: workDurationSeconds,
     isAutoStarting: false,
   });
 
@@ -35,6 +40,22 @@ export function useTimer(options: UseTimerOptions = {}): UseTimerReturn {
   const autoStartTimeoutRef = useRef<number | null>(null);
   const hasRequestedPermission = useRef(false);
   const sessionStartTimeRef = useRef<Date | null>(null);
+
+  // Update timer durations when settings change
+  useEffect(() => {
+    setTimerState(prev => {
+      // Only update if timer is not running and not paused
+      if (!prev.isRunning && !prev.isPaused) {
+        const newDuration = prev.sessionType === 'work' ? workDurationSeconds : breakDurationSeconds;
+        return {
+          ...prev,
+          timeRemaining: newDuration,
+          totalDuration: newDuration,
+        };
+      }
+      return prev;
+    });
+  }, [workDurationSeconds, breakDurationSeconds]);
 
   // Request notification permission on first interaction
   const requestPermissionOnce = useCallback(async (): Promise<void> => {
@@ -49,8 +70,8 @@ export function useTimer(options: UseTimerOptions = {}): UseTimerReturn {
     setTimerState(prev => ({
       ...prev,
       sessionType: 'shortBreak',
-      timeRemaining: SHORT_BREAK_DURATION,
-      totalDuration: SHORT_BREAK_DURATION,
+      timeRemaining: breakDurationSeconds,
+      totalDuration: breakDurationSeconds,
       isAutoStarting: true,
       isRunning: false,
       isPaused: false,
@@ -64,20 +85,20 @@ export function useTimer(options: UseTimerOptions = {}): UseTimerReturn {
         isAutoStarting: false,
       }));
     }, AUTO_START_DELAY);
-  }, []);
+  }, [breakDurationSeconds]);
 
   // Return to work session after break completes
   const returnToWorkSession = useCallback((): void => {
     setTimerState(prev => ({
       ...prev,
       sessionType: 'work',
-      timeRemaining: WORK_DURATION,
-      totalDuration: WORK_DURATION,
+      timeRemaining: workDurationSeconds,
+      totalDuration: workDurationSeconds,
       isRunning: false,
       isPaused: false,
       isAutoStarting: false,
     }));
-  }, []);
+  }, [workDurationSeconds]);
 
   // Timer countdown logic
   useEffect(() => {
@@ -250,13 +271,13 @@ export function useTimer(options: UseTimerOptions = {}): UseTimerReturn {
     setTimerState(prev => ({
       ...prev,
       sessionType: 'work',
-      timeRemaining: WORK_DURATION,
-      totalDuration: WORK_DURATION,
+      timeRemaining: workDurationSeconds,
+      totalDuration: workDurationSeconds,
       isRunning: false,
       isPaused: false,
       isAutoStarting: false,
     }));
-  }, []);
+  }, [workDurationSeconds]);
 
   const controls: TimerControls = {
     start,

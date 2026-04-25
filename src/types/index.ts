@@ -50,3 +50,15 @@ export interface SessionHistoryActions {
   getSessions: () => Session[];
   clearHistory: () => void;
 }
+
+export interface TimerSettings {
+  workDuration: number;
+  breakDuration: number;
+}
+
+export interface UseTimerOptions {
+  taskName?: string;
+  onSessionComplete?: (taskName: string) => void;
+  workDuration?: number;
+  breakDuration?: number;
+}
