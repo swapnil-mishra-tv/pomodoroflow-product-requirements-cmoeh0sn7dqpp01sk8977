@@ -1,11 +1,29 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTimer } from '../hooks/useTimer';
 import { TimerDisplay } from '../components/TimerDisplay';
 import { TimerControls } from '../components/TimerControls';
 
 export function Timer(): JSX.Element {
-  const { timerState, controls } = useTimer();
   const [currentTask, setCurrentTask] = useState<string>('');
+  const [showSaveConfirmation, setShowSaveConfirmation] = useState<boolean>(false);
+
+  const handleSessionComplete = useCallback((taskName: string): void => {
+    // Clear the task input after session is logged
+    setCurrentTask('');
+    
+    // Show save confirmation
+    setShowSaveConfirmation(true);
+    
+    // Hide confirmation after 3 seconds
+    setTimeout(() => {
+      setShowSaveConfirmation(false);
+    }, 3000);
+  }, []);
+
+  const { timerState, controls } = useTimer({
+    taskName: currentTask,
+    onSessionComplete: handleSessionComplete,
+  });
 
   const handleTaskChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     setCurrentTask(e.target.value);
@@ -53,6 +71,16 @@ export function Timer(): JSX.Element {
 
   return (
     <div className="text-center space-y-8">
+      {/* Save Confirmation */}
+      {showSaveConfirmation && (
+        <div className="bg-green-100 border border-green-300 rounded-xl p-4 shadow-md animate-pulse">
+          <div className="flex items-center justify-center space-x-2">
+            <span className="text-green-600 text-lg">✓</span>
+            <span className="text-green-800 font-medium">Session saved successfully!</span>
+          </div>
+        </div>
+      )}
+
       <div className="bg-gradient-to-br from-rose-100 to-orange-100 rounded-3xl p-8 shadow-lg">
         <div className="mb-6">
           <TimerDisplay timerState={timerState} />
@@ -76,6 +104,11 @@ export function Timer(): JSX.Element {
           className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
           aria-label="Current task description"
         />
+        {currentTask.trim() && (
+          <p className="text-sm text-gray-500 mt-2">
+            This task will be saved when your session completes
+          </p>
+        )}
       </div>
     </div>
   );

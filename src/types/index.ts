@@ -29,3 +29,24 @@ export interface NotificationOptions {
   body: string;
   icon?: string;
 }
+
+export interface Session {
+  id: string;
+  taskName: string;
+  sessionType: SessionType;
+  startTime: Date;
+  endTime: Date;
+  duration: number;
+  completed: boolean;
+}
+
+export interface SessionHistoryState {
+  sessions: Session[];
+  isLoading: boolean;
+}
+
+export interface SessionHistoryActions {
+  logSession: (taskName: string, sessionType: SessionType, startTime: Date, endTime: Date, duration: number, completed: boolean) => void;
+  getSessions: () => Session[];
+  clearHistory: () => void;
+}
